@@ -1,0 +1,68 @@
+name: Build TrackFerry iOS IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ios-native/**'
+      - 'design/tokens.json'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Regenerate design tokens
+        run: python3 ios-native/scripts/generate_tokens.py design/tokens.json ios-native/TrackFerry/DesignTokens.swift
+
+      - name: Regenerate app icon
+        run: python3 ios-native/scripts/generate_icon.py
+
+      - name: Build unsigned IPA
+        working-directory: ios-native
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project TrackFerry.xcodeproj \
+            -scheme TrackFerry \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            build
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/TrackFerry.app build/Payload/
+          ditto -c -k --keepParent build/Payload build/TrackFerry-ios-unsigned.ipa
+          unzip -l build/TrackFerry-ios-unsigned.ipa | head -30
+          file build/Payload/TrackFerry.app/TrackFerry
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrackFerry-ios-unsigned
+          path: ios-native/build/TrackFerry-ios-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Publish Release with IPA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="ios-1.32.0-${{ github.run_number }}"
+          gh release create "$TAG" ios-native/build/TrackFerry-ios-unsigned.ipa \
+            --title "TrackFerry iOS 1.32.0 (未签名 IPA)" \
+            --notes "未签名 IPA，需用 AltStore / Sideloadly 等工具以个人 Apple ID 重签后安装到 iPhone。核心可用版：服务器连接与登录/配对、曲库增量同步、搜索、本机播放与队列、歌词、收藏与歌单、主题与设置。" \
+            --prerelease
