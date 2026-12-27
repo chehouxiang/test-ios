@@ -191,7 +191,10 @@ struct LyricsResponse: Decodable {
     let origin: String?
 
     var rawLRC: String {
-        [lrc, lyrics, text].first { ($0 ?? "").isEmpty == false } ?? ""
+        for candidate in [lrc, lyrics, text] {
+            if let value = candidate, !value.isEmpty { return value }
+        }
+        return ""
     }
     var offsetMS: Int64 { offset_ms ?? 0 }
 }
@@ -255,30 +258,48 @@ struct TFTrack: Identifiable, Hashable {
     var favorite: Bool
     let dead: String?
 
+    init(id: String, title: String, artist: String, album: String, cover: String,
+         durationMS: Int64, streamRef: String, isOnline: Bool, favorite: Bool, dead: String?) {
+        self.id = id
+        self.title = title
+        self.artist = artist
+        self.album = album
+        self.cover = cover
+        self.durationMS = durationMS
+        self.streamRef = streamRef
+        self.isOnline = isOnline
+        self.favorite = favorite
+        self.dead = dead
+    }
+
     init(track: ClientTrack) {
-        id = "lib:\(track.id)"
-        title = track.title
-        artist = track.artist
-        album = track.album ?? ""
-        cover = track.cover ?? ""
-        durationMS = track.duration_ms
-        streamRef = String(track.id)
-        isOnline = false
-        favorite = track.favorite ?? false
-        dead = nil
+        self.init(
+            id: "lib:\(track.id)",
+            title: track.title,
+            artist: track.artist,
+            album: track.album ?? "",
+            cover: track.cover ?? "",
+            durationMS: track.duration_ms,
+            streamRef: String(track.id),
+            isOnline: false,
+            favorite: track.favorite ?? false,
+            dead: nil
+        )
     }
 
     init(song: OnlineSong) {
-        id = "online:\(song.key)"
-        title = song.title ?? song.key
-        artist = song.artist ?? ""
-        album = song.album ?? ""
-        cover = song.cover ?? ""
-        durationMS = song.duration_ms ?? 0
-        streamRef = "online:\(song.key)"
-        isOnline = true
-        favorite = false
-        dead = song.dead
+        self.init(
+            id: "online:\(song.key)",
+            title: song.title ?? song.key,
+            artist: song.artist ?? "",
+            album: song.album ?? "",
+            cover: song.cover ?? "",
+            durationMS: song.duration_ms ?? 0,
+            streamRef: "online:\(song.key)",
+            isOnline: true,
+            favorite: false,
+            dead: song.dead
+        )
     }
 
     init(entry: PlaylistEntry) {
@@ -287,16 +308,18 @@ struct TFTrack: Identifiable, Hashable {
             return
         }
         let key = entry.key ?? entry.online ?? ""
-        id = key.isEmpty ? "entry:\(entry.ref ?? UUID().uuidString)" : "online:\(key)"
-        title = entry.title ?? "未知歌曲"
-        artist = entry.artist ?? ""
-        album = entry.album ?? ""
-        cover = entry.cover ?? ""
-        durationMS = entry.duration_ms ?? 0
-        streamRef = key.isEmpty ? (entry.ref ?? "") : "online:\(key)"
-        isOnline = true
-        favorite = false
-        dead = entry.state == "missing" ? (entry.why ?? "暂不可播") : entry.why
+        self.init(
+            id: key.isEmpty ? "entry:\(entry.ref ?? UUID().uuidString)" : "online:\(key)",
+            title: entry.title ?? "未知歌曲",
+            artist: entry.artist ?? "",
+            album: entry.album ?? "",
+            cover: entry.cover ?? "",
+            durationMS: entry.duration_ms ?? 0,
+            streamRef: key.isEmpty ? (entry.ref ?? "") : "online:\(key)",
+            isOnline: true,
+            favorite: false,
+            dead: entry.state == "missing" ? (entry.why ?? "暂不可播") : entry.why
+        )
     }
 
     var formattedDuration: String {

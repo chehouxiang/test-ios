@@ -48,16 +48,20 @@ lines += [
     "",
     "    var id: String { rawValue }",
     "    var label: String {",
+    "        switch self {",
 ]
 for key in ["paper", "mist", "night", "obsidian"]:
     lines.append(f'        case .{key}: return "{data["themes"][key]["label"]}"')
 lines += [
+    "        }",
     "    }",
     "    var isDark: Bool {",
+    "        switch self {",
 ]
 for key in ["paper", "mist", "night", "obsidian"]:
     lines.append(f'        case .{key}: return {"true" if data["themes"][key]["isDark"] else "false"}')
 lines += [
+    "        }",
     "    }",
     "    var palette: TFThemePalette {",
     "        switch self {",
@@ -88,7 +92,20 @@ lines += [
     "    let size: CGFloat",
     "    let lineHeight: CGFloat",
     "    let weight: CGFloat",
-    "    var font: Font { .system(size: size, weight: Font.Weight(rawValue: weight) ?? .regular) }",
+    "    var font: Font {",
+    "        let w: Font.Weight",
+    "        switch weight {",
+    "        case ..<350: w = .ultraLight",
+    "        case ..<400: w = .light",
+    "        case ..<450: w = .regular",
+    "        case ..<500: w = .medium",
+    "        case ..<600: w = .semibold",
+    "        case ..<700: w = .bold",
+    "        case ..<800: w = .heavy",
+    "        default: w = .black",
+    "        }",
+    "        return .system(size: size, weight: w)",
+    "    }",
     "}",
     "",
     "enum TFLayout {",

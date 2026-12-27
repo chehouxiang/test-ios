@@ -122,7 +122,7 @@ struct ServerLoginView: View {
                     Button("生成 6 位配对码") { startPairing() }
                         .font(TFTypography.bodyMedium.font)
                         .foregroundColor(theme.palette.inkOnStone)
-                        .frame(maxWidth: .infinity, height: TFLayout.chipHeight)
+                        .frame(maxWidth: .infinity, minHeight: TFLayout.chipHeight)
                         .background(theme.palette.stone)
                         .clipShape(Capsule())
                 }
@@ -142,7 +142,7 @@ struct ServerLoginView: View {
                                 .font(TFTypography.bodyMedium.font)
                         }
                         .foregroundColor(theme.palette.inkOnStone)
-                        .frame(maxWidth: .infinity, height: TFLayout.chipHeight)
+                        .frame(maxWidth: .infinity, minHeight: TFLayout.chipHeight)
                         .background(theme.palette.stone)
                         .clipShape(Capsule())
                     }

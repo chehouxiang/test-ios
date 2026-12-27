@@ -19,18 +19,24 @@ extension View {
 
 private let coverCache = NSCache<NSString, UIImage>()
 
+@MainActor
+private final class CoverState: ObservableObject {
+    @Published var image: UIImage?
+    @Published var loadedID: String = ""
+
+    nonisolated init() {}
+}
+
 struct TFCoverView: View {
     let coverID: String
     var size: CGFloat = TFLayout.trackCoverSize
     var radius: CGFloat = TFLayout.trackCoverRadius
     @Environment(\.tfTheme) private var theme
-
-    @State private var image: UIImage?
-    @State private var loadedID: String = ""
+    @StateObject private var state = CoverState()
 
     var body: some View {
         Group {
-            if let image = image {
+            if let image = state.image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
@@ -46,28 +52,32 @@ struct TFCoverView: View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: radius))
         .onAppear { loadIfNeeded() }
-        .onChange(of: coverID) { _, _ in image = nil; loadedID = ""; loadIfNeeded() }
+        .onChange(of: coverID) { _, _ in
+            state.image = nil
+            state.loadedID = ""
+            loadIfNeeded()
+        }
     }
 
     private func loadIfNeeded() {
-        guard !coverID.isEmpty, coverID != "null", loadedID != coverID else { return }
+        guard !coverID.isEmpty, coverID != "null", state.loadedID != coverID else { return }
         let expectedID = coverID
-        loadedID = expectedID
+        state.loadedID = expectedID
         if let cached = coverCache.object(forKey: expectedID as NSString) {
-            image = cached
+            state.image = cached
             return
         }
         guard let url = APIClient.shared.coverURL(id: expectedID, size: 160) else { return }
         let token = AuthStore.shared.token
-        Task.detached { [weak self] in
+        Task.detached { [weak state] in
             var req = URLRequest(url: url)
             if !token.isEmpty { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
             guard let data = try? await URLSession.shared.data(for: req).0,
                   let img = UIImage(data: data) else { return }
             coverCache.setObject(img, forKey: expectedID as NSString)
             await MainActor.run {
-                guard let self = self, self.loadedID == expectedID else { return }
-                self.image = img
+                guard let state = state, state.loadedID == expectedID else { return }
+                state.image = img
             }
         }
     }

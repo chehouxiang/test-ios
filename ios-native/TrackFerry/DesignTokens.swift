@@ -37,16 +37,20 @@ enum TFThemeKey: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
     var label: String {
+        switch self {
         case .paper: return "暖宣纸"
         case .mist: return "晨雾青"
         case .night: return "夜渡深青"
         case .obsidian: return "玄墨纯黑"
+        }
     }
     var isDark: Bool {
+        switch self {
         case .paper: return false
         case .mist: return false
         case .night: return true
         case .obsidian: return true
+        }
     }
     var palette: TFThemePalette {
         switch self {
@@ -206,7 +210,20 @@ struct TFTextStyle {
     let size: CGFloat
     let lineHeight: CGFloat
     let weight: CGFloat
-    var font: Font { .system(size: size, weight: Font.Weight(rawValue: weight) ?? .regular) }
+    var font: Font {
+        let w: Font.Weight
+        switch weight {
+        case ..<350: w = .ultraLight
+        case ..<400: w = .light
+        case ..<450: w = .regular
+        case ..<500: w = .medium
+        case ..<600: w = .semibold
+        case ..<700: w = .bold
+        case ..<800: w = .heavy
+        default: w = .black
+        }
+        return .system(size: size, weight: w)
+    }
 }
 
 enum TFLayout {
